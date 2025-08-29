@@ -40,6 +40,8 @@ function Board({
   let status;
   if (winner) {
     status = "Winner: " + winner;
+  } else if (history.length === 10) {
+    status = "Tied!";
   } else {
     status = "Next player: " + (xIsNext ? "X" : "O");
   }
