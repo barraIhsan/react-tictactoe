@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+type Square = string | null;
+
 function Square({
   value,
   onSquareClick,
@@ -17,19 +19,21 @@ function Square({
   );
 }
 
-export default function App() {
-  const [xIsNext, setXIsNext] = useState<boolean>(true);
-  const [squares, setSquares] = useState<Array<string | null>>(
-    Array.from({ length: 9 }),
-  );
-
+function Board({
+  xIsNext,
+  squares,
+  onPlay,
+}: {
+  xIsNext: boolean;
+  squares: Square[];
+  onPlay: (squares: Square[]) => void;
+}) {
   function handleClick(i: number) {
     if (squares[i] || calculateWinner(squares)) return;
 
     const newSquares = [...squares];
     newSquares[i] = xIsNext ? "X" : "O";
-    setSquares(newSquares);
-    setXIsNext(!xIsNext);
+    onPlay(newSquares);
   }
 
   const winner = calculateWinner(squares);
@@ -52,7 +56,52 @@ export default function App() {
   );
 }
 
-function calculateWinner(squares: (string | null)[]): string | null {
+export default function Game() {
+  const [history, setHistory] = useState<Square[][]>([
+    Array.from({ length: 9 }),
+  ]);
+  const [currentMove, setCurrentMove] = useState<number>(0);
+  const xIsNext = currentMove % 2 === 0;
+  const currentSquares = history[currentMove];
+
+  function handlePlay(newSquares: Square[]) {
+    const nextHistory = [...history.slice(0, currentMove + 1), newSquares];
+    setHistory(nextHistory);
+    setCurrentMove(nextHistory.length - 1);
+  }
+
+  function jumpTo(nextMove: number) {
+    setCurrentMove(nextMove);
+  }
+
+  const moves = history.map((_, move) => {
+    let desc;
+    if (move > 0) {
+      desc = "Go to move #" + move;
+    } else {
+      desc = "Go to game start";
+    }
+
+    return (
+      <li key={move}>
+        <button onClick={() => jumpTo(move)}>{desc}</button>
+      </li>
+    );
+  });
+
+  return (
+    <div>
+      <div>
+        <Board xIsNext={xIsNext} squares={currentSquares} onPlay={handlePlay} />
+      </div>
+      <div>
+        <ol>{moves}</ol>
+      </div>
+    </div>
+  );
+}
+
+function calculateWinner(squares: Square[]): string | null {
   const lines: number[][] = [
     [0, 1, 2],
     [3, 4, 5],
