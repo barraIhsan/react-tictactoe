@@ -5,13 +5,18 @@ type Square = string | null;
 function Square({
   value,
   onSquareClick,
+  mini,
 }: {
   value: string | null;
   onSquareClick: () => void;
+  mini: boolean;
 }) {
   return (
     <button
-      className="border text-2xl font-bold size-8"
+      className={
+        "cursor-pointer font-bold bg-gray-800 rounded-md " +
+        (mini ? "text-xs size-6" : "text-4xl sm:text-6xl size-20 sm:size-32")
+      }
       onClick={onSquareClick}
     >
       {value}
@@ -23,38 +28,34 @@ function Board({
   xIsNext,
   squares,
   onPlay,
+  mini = false,
 }: {
-  xIsNext: boolean;
+  xIsNext?: boolean;
   squares: Square[];
-  onPlay: (squares: Square[]) => void;
+  onPlay?: (squares: Square[]) => void;
+  mini?: boolean;
 }) {
   function handleClick(i: number) {
-    if (squares[i] || calculateWinner(squares)) return;
+    if (squares[i] || calculateWinner(squares) || mini) return;
 
     const newSquares = [...squares];
     newSquares[i] = xIsNext ? "X" : "O";
-    onPlay(newSquares);
-  }
-
-  const winner = calculateWinner(squares);
-  let status;
-  if (winner) {
-    status = "Winner: " + winner;
-  } else if (history.length === 10) {
-    status = "Tied!";
-  } else {
-    status = "Next player: " + (xIsNext ? "X" : "O");
+    onPlay!(newSquares);
   }
 
   return (
-    <>
-      <p>{status}</p>
-      <div className="grid grid-cols-3 size-fit outline outline-black">
-        {squares.map((square, i) => (
-          <Square key={i} value={square} onSquareClick={() => handleClick(i)} />
-        ))}
-      </div>
-    </>
+    <div
+      className={"grid grid-cols-3 size-fit " + (mini ? "gap-0.5" : "gap-3")}
+    >
+      {squares.map((square, i) => (
+        <Square
+          key={i}
+          value={square}
+          mini={mini}
+          onSquareClick={() => handleClick(i)}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -80,26 +81,52 @@ export default function Game() {
     setCurrentMove(0);
   }
 
+  const winner = calculateWinner(history[currentMove]);
+  let status;
+  if (winner) {
+    status = "Winner: " + winner;
+  } else if (history.length === 10) {
+    status = "Tied!";
+  } else {
+    status = "Next player: " + (xIsNext ? "X" : "O");
+  }
+
   return (
-    <div>
-      <div>
+    <main className="container mx-auto flex flex-col items-center gap-12 my-24 relative px-5">
+      <div className="flex flex-col items-center gap-8 sm:gap-16">
+        <p className="text-3xl sm:text-5xl font-bold text-center">{status}</p>
         <Board xIsNext={xIsNext} squares={currentSquares} onPlay={handlePlay} />
-        <button onClick={() => resetGame()}>Reset</button>
+        <button
+          className="px-12 py-4 bg-gray-800 rounded-2xl text-xl"
+          onClick={() => resetGame()}
+        >
+          Reset
+        </button>
       </div>
-      <div>
-        <ol>
+      <div className="text-center xl:absolute right-0 2xl:right-[8%] top-[15%] outline outline-gray-700 p-8 rounded-md">
+        <p className="text-3xl font-bold inline-flex flex-col sm:items-end gap-1 sm:flex-row sm:gap-4">
+          History
+          <small className="text-sm text-gray-500">(Click to jump)</small>
+        </p>
+        <ol className="text-xl grid justify-center sm:grid-cols-2 gap-2 mt-5">
           {history.map((_, move) => {
             if (move == 0) return;
 
             return (
               <li key={move}>
-                <button onClick={() => jumpTo(move)}>Go to move #{move}</button>
+                <button
+                  className="cursor-pointer flex gap-5 p-4 transition-colors duration-300 hover:bg-gray-700/80 rounded-md"
+                  onClick={() => jumpTo(move)}
+                >
+                  {move}.
+                  <Board mini squares={history[move]} />
+                </button>
               </li>
             );
           })}
         </ol>
       </div>
-    </div>
+    </main>
   );
 }
 
