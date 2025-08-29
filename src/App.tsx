@@ -57,9 +57,8 @@ function Board({
 }
 
 export default function Game() {
-  const [history, setHistory] = useState<Square[][]>([
-    Array.from({ length: 9 }),
-  ]);
+  const blankBoard: Square[] = Array.from({ length: 9 });
+  const [history, setHistory] = useState<Square[][]>([blankBoard]);
   const [currentMove, setCurrentMove] = useState<number>(0);
   const xIsNext = currentMove % 2 === 0;
   const currentSquares = history[currentMove];
@@ -74,28 +73,29 @@ export default function Game() {
     setCurrentMove(nextMove);
   }
 
-  const moves = history.map((_, move) => {
-    let desc;
-    if (move > 0) {
-      desc = "Go to move #" + move;
-    } else {
-      desc = "Go to game start";
-    }
-
-    return (
-      <li key={move}>
-        <button onClick={() => jumpTo(move)}>{desc}</button>
-      </li>
-    );
-  });
+  function resetGame() {
+    setHistory([blankBoard]);
+    setCurrentMove(0);
+  }
 
   return (
     <div>
       <div>
         <Board xIsNext={xIsNext} squares={currentSquares} onPlay={handlePlay} />
+        <button onClick={() => resetGame()}>Reset</button>
       </div>
       <div>
-        <ol>{moves}</ol>
+        <ol>
+          {history.map((_, move) => {
+            if (move == 0) return;
+
+            return (
+              <li key={move}>
+                <button onClick={() => jumpTo(move)}>Go to move #{move}</button>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     </div>
   );
